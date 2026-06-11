@@ -1,0 +1,234 @@
+import json
+import os
+
+BUS_FILE = "buses.json"
+BOOKING_FILE = "bookings.json"
+
+
+# ---------------- FILE HANDLING ----------------
+
+def load_data(filename):
+    if os.path.exists(filename):
+        with open(filename, "r") as file:
+            return json.load(file)
+    return []
+
+
+def save_data(filename, data):
+    with open(filename, "w") as file:
+        json.dump(data, file, indent=4)
+
+
+# ---------------- BUS CRUD OPERATIONS ----------------
+
+def add_bus():
+    buses = load_data(BUS_FILE)
+
+    bus_id = input("Enter Bus ID: ")
+    route = input("Enter Route: ")
+    seats = int(input("Enter Total Seats: "))
+    fare = float(input("Enter Fare per Ticket: "))
+
+    bus = {
+        "bus_id": bus_id,
+        "route": route,
+        "seats": seats,
+        "available_seats": seats,
+        "fare": fare
+    }
+
+    buses.append(bus)
+    save_data(BUS_FILE, buses)
+
+    print("Bus Added Successfully!")
+
+
+def view_buses():
+    buses = load_data(BUS_FILE)
+
+    if not buses:
+        print("No buses available.")
+        return
+
+    print("\n------ BUS LIST ------")
+    for bus in buses:
+        print(f"""
+Bus ID: {bus['bus_id']}
+Route: {bus['route']}
+Total Seats: {bus['seats']}
+Available Seats: {bus['available_seats']}
+Fare: ₹{bus['fare']}
+--------------------------
+""")
+
+
+def update_bus():
+    buses = load_data(BUS_FILE)
+
+    bus_id = input("Enter Bus ID to Update: ")
+
+    for bus in buses:
+        if bus["bus_id"] == bus_id:
+            bus["route"] = input("New Route: ")
+            bus["fare"] = float(input("New Fare: "))
+            save_data(BUS_FILE, buses)
+            print("Bus Updated Successfully!")
+            return
+
+    print("Bus Not Found.")
+
+
+def delete_bus():
+    buses = load_data(BUS_FILE)
+
+    bus_id = input("Enter Bus ID to Delete: ")
+
+    new_buses = [bus for bus in buses if bus["bus_id"] != bus_id]
+
+    save_data(BUS_FILE, new_buses)
+
+    print("Bus Deleted Successfully!")
+
+
+# ---------------- BOOKING ----------------
+
+def book_ticket():
+    buses = load_data(BUS_FILE)
+    bookings = load_data(BOOKING_FILE)
+
+    bus_id = input("Enter Bus ID: ")
+
+    for bus in buses:
+        if bus["bus_id"] == bus_id:
+
+            if bus["available_seats"] <= 0:
+                print("No seats available.")
+                return
+
+            passenger = input("Enter Passenger Name: ")
+            seats_required = int(input("Number of Seats: "))
+
+            if seats_required > bus["available_seats"]:
+                print("Not enough seats available.")
+                return
+
+            total_fare = seats_required * bus["fare"]
+
+            booking_id = str(len(bookings) + 1)
+
+            booking = {
+                "booking_id": booking_id,
+                "passenger": passenger,
+                "bus_id": bus_id,
+                "seats": seats_required,
+                "fare": total_fare
+            }
+
+            bookings.append(booking)
+
+            bus["available_seats"] -= seats_required
+
+            save_data(BUS_FILE, buses)
+            save_data(BOOKING_FILE, bookings)
+
+            print("\nTicket Booked Successfully!")
+            print("Booking ID:", booking_id)
+            print("Total Fare: ₹", total_fare)
+            return
+
+    print("Bus Not Found.")
+
+
+def view_bookings():
+    bookings = load_data(BOOKING_FILE)
+
+    if not bookings:
+        print("No bookings found.")
+        return
+
+    print("\n------ BOOKINGS ------")
+
+    for booking in bookings:
+        print(f"""
+Booking ID: {booking['booking_id']}
+Passenger: {booking['passenger']}
+Bus ID: {booking['bus_id']}
+Seats: {booking['seats']}
+Total Fare: ₹{booking['fare']}
+--------------------------
+""")
+
+
+def cancel_ticket():
+    bookings = load_data(BOOKING_FILE)
+    buses = load_data(BUS_FILE)
+
+    booking_id = input("Enter Booking ID: ")
+
+    for booking in bookings:
+
+        if booking["booking_id"] == booking_id:
+
+            for bus in buses:
+                if bus["bus_id"] == booking["bus_id"]:
+                    bus["available_seats"] += booking["seats"]
+
+            bookings.remove(booking)
+
+            save_data(BUS_FILE, buses)
+            save_data(BOOKING_FILE, bookings)
+
+            print("Ticket Cancelled Successfully!")
+            return
+
+    print("Booking Not Found.")
+
+
+# ---------------- MENU ----------------
+
+def main():
+    while True:
+
+        print("\n===== BUS TICKET RESERVATION SYSTEM =====")
+        print("1. Add Bus")
+        print("2. View Buses")
+        print("3. Update Bus")
+        print("4. Delete Bus")
+        print("5. Book Ticket")
+        print("6. View Bookings")
+        print("7. Cancel Ticket")
+        print("8. Exit")
+
+        choice = input("Enter Choice: ")
+
+        if choice == "1":
+            add_bus()
+
+        elif choice == "2":
+            view_buses()
+
+        elif choice == "3":
+            update_bus()
+
+        elif choice == "4":
+            delete_bus()
+
+        elif choice == "5":
+            book_ticket()
+
+        elif choice == "6":
+            view_bookings()
+
+        elif choice == "7":
+            cancel_ticket()
+
+        elif choice == "8":
+            print("Thank You!")
+            break
+
+        else:
+            print("Invalid Choice")
+
+
+if __name__ == "__main__":
+    main()
